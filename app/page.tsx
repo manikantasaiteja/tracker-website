@@ -16,24 +16,25 @@ const FEATURES = [
 
 export default function LandingPage() {
   const router = useRouter();
-  const [checking, setChecking] = useState(true);
+  // Start false — show the landing page immediately.
+  // If a session is found, redirect to dashboard.
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
+        setRedirecting(true);
         router.replace("/dashboard");
-      } else {
-        setChecking(false);
       }
     });
   }, [router]);
 
-  if (checking) {
+  if (redirecting) {
     return (
       <main className="route-loader">
         <div className="route-loader__pulse" />
-        <p>Preparing Trackr…</p>
+        <p>Loading dashboard…</p>
       </main>
     );
   }
