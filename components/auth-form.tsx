@@ -47,6 +47,23 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const isLogin = mode === "login";
 
+  async function handleGoogleSignIn() {
+    if (!supabase) return;
+    setError(null);
+    setLoading(true);
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/api/auth/callback`,
+        queryParams: { access_type: "offline", prompt: "consent" },
+      },
+    });
+    if (oauthError) {
+      setError(oauthError.message);
+      setLoading(false);
+    }
+  }
+
   async function handleForgotPassword() {
     if (!supabase) {
       setError("Supabase client is still loading. Please try again.");
@@ -399,6 +416,25 @@ export function AuthForm({ mode }: AuthFormProps) {
                   : "Create account"}
             </button>
           </form>
+
+          <div className="auth-divider">
+            <span>or continue with</span>
+          </div>
+
+          <button
+            type="button"
+            className="google-button"
+            onClick={handleGoogleSignIn}
+            disabled={loading || !supabase}
+          >
+            <svg width="18" height="18" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M47.532 24.552c0-1.636-.132-3.196-.388-4.692H24.48v8.978h12.985c-.572 2.952-2.24 5.452-4.74 7.136v5.916h7.656c4.48-4.128 7.152-10.208 7.152-17.338z" fill="#4285F4"/>
+              <path d="M24.48 48c6.48 0 11.916-2.148 15.888-5.812l-7.656-5.916c-2.148 1.44-4.896 2.292-8.232 2.292-6.336 0-11.7-4.276-13.62-10.02H3.084v6.108C7.044 42.816 15.18 48 24.48 48z" fill="#34A853"/>
+              <path d="M10.86 28.544A14.44 14.44 0 0 1 10.02 24c0-1.584.276-3.12.84-4.544v-6.108H3.084A23.956 23.956 0 0 0 .48 24c0 3.864.924 7.524 2.604 10.652l7.776-6.108z" fill="#FBBC05"/>
+              <path d="M24.48 9.552c3.564 0 6.756 1.224 9.276 3.636l6.924-6.924C36.396 2.4 30.96 0 24.48 0 15.18 0 7.044 5.184 3.084 13.348l7.776 6.108c1.92-5.744 7.284-9.904 13.62-9.904z" fill="#EA4335"/>
+            </svg>
+            Continue with Google
+          </button>
 
           <p className="auth-card__switch">
             {isLogin ? "Need an account?" : "Already have an account?"}{" "}
