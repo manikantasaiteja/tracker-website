@@ -10,6 +10,12 @@
 !.yarn/releases
 !.yarn/versions
 /oldStatic
+
+# Mobile app — Expo/React Native (not built by Vercel)
+mobile/node_modules/
+mobile/dist/
+mobile/.expo/
+mobile/web-build/
 # testing
 /coverage
 
