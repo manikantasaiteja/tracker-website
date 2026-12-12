@@ -38,7 +38,17 @@ function useIsMobile(breakpoint = 768) {
   return isMobile;
 }
 
-const EMPTY_DRAFT: ApplicationDraft = {
+function useIsTablet() {
+  const [isTablet, setIsTablet] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 769px) and (max-width: 1024px)');
+    setIsTablet(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setIsTablet(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+  return isTablet;
+}const EMPTY_DRAFT: ApplicationDraft = {
   company: "",
   role: "",
   status: "Applied",
@@ -871,6 +881,7 @@ export function DashboardApp({ initialSessionError }: DashboardAppProps) {
   ], [columnWidths]);
 
   const isMobile = useIsMobile(768);
+  const isTablet = useIsTablet();
 
   const stats = useMemo(() => {
     const counts = APPLICATION_STATUSES.reduce(
@@ -1118,7 +1129,7 @@ export function DashboardApp({ initialSessionError }: DashboardAppProps) {
                   colorText: theme === 'dark' ? '#e5e7eb' : '#1f2937',
                   colorTextSecondary: theme === 'dark' ? '#9ca3af' : '#6b7280',
                   borderRadius: 8,
-                  fontSize: 14,
+                  fontSize: isTablet ? 12 : 14,
                 },
                 components: {
                   Table: {
@@ -1140,6 +1151,7 @@ export function DashboardApp({ initialSessionError }: DashboardAppProps) {
                 columns={columns}
                 dataSource={applications}
                 rowKey="id"
+                scroll={{ x: isTablet ? 700 : undefined }}
                 pagination={{
                   pageSize: pageSize,
                   showSizeChanger: true,
@@ -1157,7 +1169,7 @@ export function DashboardApp({ initialSessionError }: DashboardAppProps) {
                     cell: ResizableTitle,
                   },
                 }}
-                size="middle"
+                size={isTablet ? "small" : "middle"}
                 bordered
                 loading={loading}
               />
