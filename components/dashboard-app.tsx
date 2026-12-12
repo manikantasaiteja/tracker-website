@@ -26,6 +26,18 @@ import {
   type ApplicationStatus,
 } from "@/lib/types";
 
+function useIsMobile(breakpoint = 768) {
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(`(max-width: ${breakpoint}px)`);
+    setIsMobile(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, [breakpoint]);
+  return isMobile;
+}
+
 const EMPTY_DRAFT: ApplicationDraft = {
   company: "",
   role: "",
@@ -858,6 +870,8 @@ export function DashboardApp({ initialSessionError }: DashboardAppProps) {
     },
   ], [columnWidths]);
 
+  const isMobile = useIsMobile(768);
+
   const stats = useMemo(() => {
     const counts = APPLICATION_STATUSES.reduce(
       (accumulator, status) => ({
@@ -1053,61 +1067,102 @@ export function DashboardApp({ initialSessionError }: DashboardAppProps) {
             </div>
           </div>
 
-          <ConfigProvider
-            theme={{
-              algorithm: theme === 'dark' ? antTheme.darkAlgorithm : antTheme.defaultAlgorithm,
-              token: {
-                colorPrimary: '#6b7fff',
-                colorBgContainer: theme === 'dark' ? '#1a1d2e' : '#ffffff',
-                colorBgElevated: theme === 'dark' ? '#22263a' : '#ffffff',
-                colorBorder: theme === 'dark' ? '#2d3348' : 'rgba(79, 95, 255, 0.12)',
-                colorText: theme === 'dark' ? '#e5e7eb' : '#1f2937',
-                colorTextSecondary: theme === 'dark' ? '#9ca3af' : '#6b7280',
-                borderRadius: 8,
-                fontSize: 14,
-              },
-              components: {
-                Table: {
-                  headerBg: theme === 'dark' ? '#22263a' : 'rgba(79, 95, 255, 0.04)',
-                  headerColor: theme === 'dark' ? '#e5e7eb' : '#1f2937',
-                  rowHoverBg: theme === 'dark' ? 'rgba(107, 127, 255, 0.08)' : 'rgba(79, 95, 255, 0.06)',
-                  borderColor: theme === 'dark' ? '#2d3348' : 'rgba(79, 95, 255, 0.12)',
+          {isMobile ? (
+            /* ── Mobile card view ── */
+            <div className="mobile-card-list">
+              {applications.length === 0 && (
+                <div className="mobile-card-empty">No applications yet. Add one above!</div>
+              )}
+              {applications.map((record) => (
+                <div key={record.id} className="mobile-app-card">
+                  <div className="mobile-app-card__top">
+                    <div className="mobile-app-card__titles">
+                      <span className="mobile-app-card__company">{record.company}</span>
+                      <span className="mobile-app-card__role">{record.role}</span>
+                    </div>
+                    <Tag
+                      color={getStatusColor(record.status)}
+                      style={{ cursor: 'pointer', fontWeight: 600, margin: 0, flexShrink: 0 }}
+                      onClick={() => updateApplicationStatus(record.id, record.status)}
+                    >
+                      {record.status}
+                    </Tag>
+                  </div>
+                  <div className="mobile-app-card__meta">
+                    {record.date_applied && <span>📅 {record.date_applied}</span>}
+                    {record.location && <span>📍 {record.location}</span>}
+                  </div>
+                  <div className="mobile-app-card__actions">
+                    <Button size="small" icon={<EditOutlined />} onClick={() => openEditModal(record)}>Edit</Button>
+                    <Button size="small" danger icon={<DeleteOutlined />} onClick={() => deleteApplication(record.id)}>Delete</Button>
+                    {record.cv_file_url && (
+                      <Button size="small" icon={<FilePdfOutlined />} onClick={() => downloadFile(record.cv_file_url!, record.cv_file_name!)}>CV</Button>
+                    )}
+                    {record.cover_letter_file_url && (
+                      <Button size="small" icon={<FileTextOutlined />} onClick={() => downloadFile(record.cover_letter_file_url!, record.cover_letter_file_name!)}>CL</Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            /* ── Desktop / tablet table view ── */
+            <ConfigProvider
+              theme={{
+                algorithm: theme === 'dark' ? antTheme.darkAlgorithm : antTheme.defaultAlgorithm,
+                token: {
+                  colorPrimary: '#6b7fff',
+                  colorBgContainer: theme === 'dark' ? '#1a1d2e' : '#ffffff',
+                  colorBgElevated: theme === 'dark' ? '#22263a' : '#ffffff',
+                  colorBorder: theme === 'dark' ? '#2d3348' : 'rgba(79, 95, 255, 0.12)',
+                  colorText: theme === 'dark' ? '#e5e7eb' : '#1f2937',
+                  colorTextSecondary: theme === 'dark' ? '#9ca3af' : '#6b7280',
+                  borderRadius: 8,
+                  fontSize: 14,
                 },
-                Button: {
-                  primaryShadow: '0 2px 8px rgba(107, 127, 255, 0.3)',
-                },
-                Pagination: {
-                  itemActiveBg: '#6b7fff',
-                },
-              },
-            }}
-          >
-            <Table
-              columns={columns}
-              dataSource={applications}
-              rowKey="id"
-              pagination={{
-                pageSize: pageSize,
-                showSizeChanger: true,
-                showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} applications`,
-                pageSizeOptions: ['10', '20', '50', '100'],
-                onShowSizeChange: (_current: number, size: number) => {
-                  setPageSize(size);
-                  if (typeof window !== "undefined") {
-                    window.localStorage.setItem("trackr-page-size", String(size));
-                  }
+                components: {
+                  Table: {
+                    headerBg: theme === 'dark' ? '#22263a' : 'rgba(79, 95, 255, 0.04)',
+                    headerColor: theme === 'dark' ? '#e5e7eb' : '#1f2937',
+                    rowHoverBg: theme === 'dark' ? 'rgba(107, 127, 255, 0.08)' : 'rgba(79, 95, 255, 0.06)',
+                    borderColor: theme === 'dark' ? '#2d3348' : 'rgba(79, 95, 255, 0.12)',
+                  },
+                  Button: {
+                    primaryShadow: '0 2px 8px rgba(107, 127, 255, 0.3)',
+                  },
+                  Pagination: {
+                    itemActiveBg: '#6b7fff',
+                  },
                 },
               }}
-              components={{
-                header: {
-                  cell: ResizableTitle,
-                },
-              }}
-              size="middle"
-              bordered
-              loading={loading}
-            />
-          </ConfigProvider>
+            >
+              <Table
+                columns={columns}
+                dataSource={applications}
+                rowKey="id"
+                pagination={{
+                  pageSize: pageSize,
+                  showSizeChanger: true,
+                  showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} applications`,
+                  pageSizeOptions: ['10', '20', '50', '100'],
+                  onShowSizeChange: (_current: number, size: number) => {
+                    setPageSize(size);
+                    if (typeof window !== "undefined") {
+                      window.localStorage.setItem("trackr-page-size", String(size));
+                    }
+                  },
+                }}
+                components={{
+                  header: {
+                    cell: ResizableTitle,
+                  },
+                }}
+                size="middle"
+                bordered
+                loading={loading}
+              />
+            </ConfigProvider>
+          )}
         </section>
       </main>
 
