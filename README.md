@@ -1,73 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Trackr
+
+A job application tracker with AI-powered tools, Gmail sync, and a React Native mobile app.
+
+**Live site:** [trackr.saiteja.cloud](https://trackr.saiteja.cloud)
+
+---
+
+## What's inside
+
+```
+tracker-website/
+├── app/                  # Next.js 14 App Router (web)
+│   ├── (auth)/           # Login, register, reset password
+│   ├── api/              # API routes (AI, Gmail OAuth, debug)
+│   └── tools/            # ATS checker, resume optimizer, cover letter
+├── components/           # React components
+├── lib/                  # Supabase client, types, Gmail parser
+├── supabase/             # SQL migrations
+└── mobile/               # React Native (Expo) mobile app ← see mobile/README.md
+```
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Web framework | Next.js 14 (App Router) |
+| Mobile | React Native via Expo SDK 51 |
+| Auth + Database | Supabase (PostgreSQL + Auth) |
+| AI | Groq API (`openai/gpt-oss-120b`) |
+| Gmail sync | Google OAuth 2.0 + Gmail API |
+| Deployment | Vercel |
 
 ## Features
 
-- **User Authentication**: Secure registration and login with Supabase Auth
-- **Admin Approval System**: New users require admin approval before accessing the platform
-- **Admin Portal**: Dedicated admin dashboard for managing user approvals
-- **Application Tracking**: Track job applications with status updates
-- **Document Management**: Upload and manage CVs and cover letters
-- **Profile Management**: User profiles with phone numbers and personal information
+- **Dashboard** — add, edit, delete, and filter job applications by status
+- **ATS Checker** — score your resume against a job description
+- **Resume Optimizer** — get targeted improvement suggestions
+- **Cover Letter** — generate a tailored letter, copy or download as PDF
+- **Gmail Sync** — auto-detect application emails from your inbox
+- **Dark mode** — full dark theme throughout
 
-## Admin Approval System
-
-This application includes an admin approval workflow:
-
-1. Users register and confirm their email
-2. After registration, users see a "pending approval" page
-3. Admins review and approve/reject users from the admin portal
-4. Once approved, users can access the full platform
-
-**📖 Quick Start:** See [QUICK_START.md](./QUICK_START.md) for 3-step setup guide.
-
-**📚 Full Documentation:** See [ADMIN_SETUP.md](./ADMIN_SETUP.md) for detailed instructions.
-
-### Quick Admin Setup
-
-1. Run the migration: `supabase/migrations/add-admin-approval-system.sql`
-2. Create an admin user:
-```sql
--- Replace with your user UUID from Supabase Auth
-INSERT INTO public.admins (id, email)
-VALUES ('your-user-uuid', 'admin@example.com');
-
-UPDATE public.user_profiles
-SET is_approved = true, approved_at = now()
-WHERE id = 'your-user-uuid';
-```
-3. Access admin portal at `/admin/login`
-
-## Getting Started
-
-First, run the development server:
+## Running locally
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in your keys
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key |
+| `GROQ_API_KEY` | Groq API key |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `GOOGLE_REDIRECT_URI` | OAuth callback URL (e.g. `https://trackr.saiteja.cloud/api/gmail/callback`) |
+| `NEXT_PUBLIC_APP_URL` | Public app URL |
 
-## Learn More
+## Supabase setup
 
-To learn more about Next.js, take a look at the following resources:
+Run the following in your Supabase SQL editor before using Gmail sync:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+supabase/gmail-sync-tables.sql
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Mobile app
 
-## Deploy on Vercel
+The React Native app lives in [`mobile/`](./mobile/README.md). It shares the same Supabase backend and calls the deployed Next.js API for AI features.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+cd mobile
+npm install
+npm start       # scan QR with Expo Go
+```
