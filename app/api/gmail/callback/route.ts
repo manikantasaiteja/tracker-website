@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   // Use the request's own origin as fallback so redirects always work
   const origin = process.env.NEXT_PUBLIC_APP_URL
     ?? new URL(request.url).origin;
-  const profileUrl = `${origin}/profile`;
+  const gmailSettingsUrl = `${origin}/settings/gmail-sync`;
 
   try {
     const { searchParams } = new URL(request.url);
@@ -26,11 +26,11 @@ export async function GET(request: NextRequest) {
     // ── Handle user-denied consent ────────────────────────────────────────
     if (error) {
       console.warn("[/api/gmail/callback] OAuth error:", error);
-      return NextResponse.redirect(`${profileUrl}?gmail_error=access_denied`);
+      return NextResponse.redirect(`${gmailSettingsUrl}?gmail_error=access_denied`);
     }
 
     if (!code || !state) {
-      return NextResponse.redirect(`${profileUrl}?gmail_error=missing_params`);
+      return NextResponse.redirect(`${gmailSettingsUrl}?gmail_error=missing_params`);
     }
 
     // ── Decode state to get the Supabase user ID ──────────────────────────
@@ -39,11 +39,11 @@ export async function GET(request: NextRequest) {
       const decoded = JSON.parse(Buffer.from(state, "base64url").toString("utf-8"));
       userId = decoded.userId;
     } catch {
-      return NextResponse.redirect(`${profileUrl}?gmail_error=invalid_state`);
+      return NextResponse.redirect(`${gmailSettingsUrl}?gmail_error=invalid_state`);
     }
 
     if (!userId) {
-      return NextResponse.redirect(`${profileUrl}?gmail_error=invalid_state`);
+      return NextResponse.redirect(`${gmailSettingsUrl}?gmail_error=invalid_state`);
     }
 
     // ── Exchange code for tokens ──────────────────────────────────────────
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     const { tokens } = await oauth2Client.getToken(code);
 
     if (!tokens.access_token) {
-      return NextResponse.redirect(`${profileUrl}?gmail_error=no_access_token`);
+      return NextResponse.redirect(`${gmailSettingsUrl}?gmail_error=no_access_token`);
     }
 
     // ── Get the connected Gmail address ───────────────────────────────────
@@ -83,13 +83,12 @@ export async function GET(request: NextRequest) {
 
     if (upsertError) {
       console.error("[/api/gmail/callback] DB upsert error:", upsertError);
-      return NextResponse.redirect(`${profileUrl}?gmail_error=db_error`);
+      return NextResponse.redirect(`${gmailSettingsUrl}?gmail_error=db_error`);
     }
 
-    // ── Success — redirect back to profile ────────────────────────────────
-    return NextResponse.redirect(`${profileUrl}?gmail_connected=true`);
+    return NextResponse.redirect(`${gmailSettingsUrl}?gmail_connected=true`);
   } catch (err) {
     console.error("[/api/gmail/callback] Unexpected error:", err);
-    return NextResponse.redirect(`${profileUrl}?gmail_error=server_error`);
+    return NextResponse.redirect(`${gmailSettingsUrl}?gmail_error=server_error`);
   }
 }

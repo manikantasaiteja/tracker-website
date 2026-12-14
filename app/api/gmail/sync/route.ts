@@ -89,33 +89,42 @@ export async function POST(request: NextRequest) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const gmail = google.gmail({ version: "v1", auth: oauth2Client as any });
 
-    // ── 4. Resolve the "Jobs" label ID ────────────────────────────────────
+    // ── 4. Search for job-related emails ─────────────────────────────────
+    // Try the "Jobs" label first, then fall back to keyword search in inbox
     const { data: labelsData } = await gmail.users.labels.list({ userId: "me" });
     const jobsLabel = labelsData.labels?.find(
       (l) => l.name?.toLowerCase() === "jobs"
     );
 
-    if (!jobsLabel?.id) {
-      return NextResponse.json(
-        {
-          error:
-            'Gmail label "Jobs" not found. Please create a label named exactly "Jobs" in your Gmail account.',
-        },
-        { status: 400 }
-      );
+    // Build query: use label if it exists, otherwise search by keywords
+    const query = jobsLabel?.id
+      ? undefined  // will use labelIds param below
+      : [
+          "subject:(application OR applied OR interview OR offer OR rejected OR assessment OR hiring OR position OR role OR opportunity)",
+        ].join(" ");
+
+    const listParams: {
+      userId: string;
+      maxResults: number;
+      labelIds?: string[];
+      q?: string;
+    } = {
+      userId: "me",
+      maxResults: BATCH_SIZE,
+    };
+
+    if (jobsLabel?.id) {
+      listParams.labelIds = [jobsLabel.id];
+    } else if (query) {
+      listParams.q = query;
     }
 
-    // ── 5. Fetch message IDs under the Jobs label ─────────────────────────
-    const { data: listData } = await gmail.users.messages.list({
-      userId: "me",
-      labelIds: [jobsLabel.id],
-      maxResults: BATCH_SIZE,
-    });
+    // ── 5. Fetch message IDs ──────────────────────────────────────────────
+    const { data: listData } = await gmail.users.messages.list(listParams);
 
     const messageRefs = listData.messages ?? [];
 
     if (messageRefs.length === 0) {
-      // Update last_sync_at and return
       await admin
         .from("gmail_tokens")
         .update({ last_sync_at: new Date().toISOString() })
@@ -125,7 +134,9 @@ export async function POST(request: NextRequest) {
         imported: 0,
         updated: 0,
         skipped: 0,
-        message: 'No emails found under the "Jobs" label.',
+        message: jobsLabel?.id
+          ? 'No emails found under the "Jobs" label.'
+          : "No job-related emails found in your inbox.",
       });
     }
 

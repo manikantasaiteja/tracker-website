@@ -62,6 +62,7 @@ export default function GmailSyncPage() {
   const [disconnecting, setDisconnecting] = useState(false);
   const [syncResult, setSyncResult] = useState<SyncResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [connectedBanner, setConnectedBanner] = useState(false);
 
   // Auto-sync interval ref
   const syncIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -99,13 +100,15 @@ export default function GmailSyncPage() {
   // ── On mount: check for OAuth redirect params + fetch status ────────────
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const connected = params.get("connected");
-    const oauthError = params.get("error");
+    const connected = params.get("gmail_connected");
+    const oauthError = params.get("gmail_error");
 
     if (connected === "true") {
       setSyncResult(null);
-      // Clear URL params without re-render
+      setError(null);
+      setConnectedBanner(true);
       window.history.replaceState({}, "", "/settings/gmail-sync");
+      // fetchStatus will show the connected state
     }
     if (oauthError) {
       const messages: Record<string, string> = {
@@ -297,6 +300,14 @@ export default function GmailSyncPage() {
             </p>
           </div>
         </section>
+
+        {/* ── Connected banner ── */}
+        {connectedBanner && (
+          <div className="auth-banner auth-banner--success gmail-sync-banner">
+            ✅ Gmail connected successfully! Click "Sync Now" to import your job emails.
+            <button className="gmail-sync-banner-close" onClick={() => setConnectedBanner(false)} aria-label="Dismiss">✕</button>
+          </div>
+        )}
 
         {/* ── Error banner ── */}
         {error && (
@@ -499,9 +510,11 @@ export default function GmailSyncPage() {
 
             <ol className="gmail-sync-steps">
               <li>
-                <strong>Label emails in Gmail</strong> — In your Gmail, create
-                a label called <code>Jobs</code> and apply it to job-related
-                emails. Only those emails are read.
+                <strong>Optional: label emails in Gmail</strong> — Create a
+                label called <code>Jobs</code> in Gmail and apply it to
+                job-related emails for precise control. If no label exists,
+                Trackr searches your inbox automatically using job-related
+                keywords.
               </li>
               <li>
                 <strong>Auto-detect status</strong> — Email subject and body
