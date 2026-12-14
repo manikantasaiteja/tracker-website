@@ -128,45 +128,21 @@ export function AuthForm({ mode }: AuthFormProps) {
           throw signInError;
         }
 
-        // Check if user is approved
-        const { data: profile, error: profileError } = await supabase
+        // Ensure profile exists
+        const { data: profile } = await supabase
           .from("user_profiles")
-          .select("is_approved, email")
+          .select("id")
           .eq("id", data.user.id)
           .maybeSingle();
 
-        if (profileError) {
-          console.error("Error fetching profile:", profileError);
-        }
-
-        // If profile doesn't exist, create it
         if (!profile) {
-          console.log("Profile not found, creating one...");
-          const { error: insertError } = await supabase
-            .from("user_profiles")
-            .insert({
-              id: data.user.id,
-              full_name: data.user.user_metadata?.full_name || "",
-              email: data.user.email || "",
-              phone_number: data.user.user_metadata?.phone_number || "",
-              is_approved: false,
-            });
-
-          if (insertError) {
-            console.error("Error creating profile:", insertError);
-          }
-          
-          // Profile just created, so not approved yet
-          router.replace("/pending-approval");
-          router.refresh();
-          return;
-        }
-
-        // If not approved, redirect to pending approval page
-        if (!profile?.is_approved) {
-          router.replace("/pending-approval");
-          router.refresh();
-          return;
+          await supabase.from("user_profiles").insert({
+            id: data.user.id,
+            full_name: data.user.user_metadata?.full_name || "",
+            email: data.user.email || "",
+            phone_number: data.user.user_metadata?.phone_number || "",
+            is_approved: true,
+          });
         }
 
         router.replace("/dashboard");
@@ -194,40 +170,26 @@ export function AuthForm({ mode }: AuthFormProps) {
         throw signUpError;
       }
 
-      // Store additional profile data in user_profiles table
+      // Store profile — is_approved: true so users can log in immediately
       if (signUpData.user) {
-        console.log("Creating user profile for:", signUpData.user.id);
-        
-        const { data: insertedProfile, error: profileError } = await supabase
+        await supabase
           .from("user_profiles")
           .insert({
             id: signUpData.user.id,
             full_name: form.fullName,
             phone_number: form.phoneNumber,
             email: form.email,
-            is_approved: false,
+            is_approved: true,
           })
           .select()
           .single();
-
-        if (profileError) {
-          console.error("Error creating user profile:", profileError);
-          // If profile creation fails, show error but don't block registration
-          setError(`Account created but profile setup incomplete: ${profileError.message}`);
-        } else {
-          console.log("Profile created successfully:", insertedProfile);
-        }
       }
 
-      setMessage(
-        "Account created successfully! Redirecting to approval status page...",
-      );
+      setMessage("Account created! Check your email to confirm, then sign in.");
       setForm((current) => ({ ...current, password: "", confirmPassword: "" }));
-      
-      // Redirect to pending approval page
       setTimeout(() => {
-        router.push("/pending-approval");
-      }, 1500);
+        router.push("/login");
+      }, 2000);
     } catch (caughtError) {
       const nextError =
         caughtError instanceof Error
